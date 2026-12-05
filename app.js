@@ -545,6 +545,15 @@
   const chartSeg = $('#chartSeg');
   const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
 
+  /* короткая подпись над столбцом: 1500 → 1,5к, 2 300 000 → 2,3м */
+  function short(n) {
+    const a = Math.abs(n);
+    if (a >= 1e6) return (Math.round(a / 1e5) / 10).toString().replace('.', ',') + 'м';
+    if (a >= 1e4) return Math.round(a / 1e3) + 'к';
+    if (a >= 1e3) return (Math.round(a / 100) / 10).toString().replace('.', ',') + 'к';
+    return fmt(a);
+  }
+
   function renderChart() {
     if (!chartBox) return;
     chartSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.per === chartPer)));
@@ -586,7 +595,7 @@
       const y = H - bot - h;
       const cls = 'bar' + (b.sum === 0 ? ' zero' : '') + (i === N - 1 ? ' now' : '');
       svg += `<rect class="${cls}" x="${x.toFixed(1)}" y="${(b.sum === 0 ? H - bot - 2 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(b.sum === 0 ? 2 : h).toFixed(1)}" rx="3"/>`;
-      if (b.sum > 0 && (N <= 12 || b.sum === max)) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${fmt(b.sum)}</text>`;
+      if (b.sum > 0) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${short(b.sum)}</text>`;
       if ((N - 1 - i) % every === 0) svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${b.label}</text>`;
     });
     chartBox.innerHTML = svg + '</svg>';

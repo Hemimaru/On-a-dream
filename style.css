@@ -550,5 +550,5 @@ input[type="date"]:focus { outline: none; border-color: var(--a2); box-shadow: 0
 .chart-box .bar.now { fill: var(--a1); }
 .chart-box .grid { stroke: var(--muted); opacity: .18; stroke-width: 1; }
 .chart-box text { fill: var(--muted); font-size: 10px; font-family: inherit; }
-.chart-box .val { fill: var(--text); font-weight: 700; }
+.chart-box .val { fill: var(--text); font-weight: 700; font-size: 9px; }
 .chart-sum { color: var(--muted); font-size: 13px; margin-top: 8px; }
