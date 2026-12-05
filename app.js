@@ -76,7 +76,7 @@
 
   /* хранилище: { theme, activeId, jars: [...] }; старый формат (одна копилка) превращается в первую копилку */
   function normalize(raw) {
-    const st = { theme: 'night', activeId: '', jars: [] };
+    const st = { theme: 'night', activeId: '', mainId: '', jars: [] };
     if (raw && typeof raw === 'object') {
       if (typeof raw.theme === 'string' && Object.prototype.hasOwnProperty.call(THEMES, raw.theme)) st.theme = raw.theme;
       if (Array.isArray(raw.jars)) {
@@ -91,9 +91,11 @@
         st.jars.push(normJar(raw, 'main'));
       }
       if (typeof raw.activeId === 'string') st.activeId = raw.activeId;
+      if (typeof raw.mainId === 'string') st.mainId = raw.mainId;
     }
     if (!st.jars.length) st.jars.push(normJar(null, 'main'));
-    if (!st.jars.some((j) => j.id === st.activeId)) st.activeId = st.jars[0].id;
+    if (!st.jars.some((j) => j.id === st.mainId)) st.mainId = st.jars[0].id; /* основная по умолчанию — первая */
+    st.activeId = st.mainId; /* при открытии сайта всегда основная копилка */
     return st;
   }
 
@@ -222,6 +224,7 @@
   const deadlineInput = $('#deadlineInput');
   const deadlineClear = $('#deadlineClear');
   const jarDel = $('#jarDel');
+  const jarMain = $('#jarMain');
   const planEl = $('#plan');
 
   const binds = {};
@@ -434,7 +437,7 @@
       b.type = 'button';
       b.className = 'jar-tab';
       b.dataset.jar = j.id;
-      b.textContent = j.name;
+      b.textContent = (j.id === store.mainId ? '★ ' : '') + j.name;
       if (j.id === state.id) b.setAttribute('aria-current', 'true');
       tabsEl.append(b);
     });
@@ -446,6 +449,10 @@
     syncStore();
     jarList.textContent = '';
     jarDel.hidden = store.jars.length < 2;
+    const isMain = state.id === store.mainId;
+    jarMain.hidden = store.jars.length < 2;
+    jarMain.disabled = isMain;
+    jarMain.textContent = isMain ? '★ Это основная копилка' : 'Сделать основной (открывается первой)';
     store.jars.forEach((j) => {
       const saved = round2(j.entries.reduce((sum, e) => sum + e.amount, 0));
       const b = document.createElement('button');
@@ -455,7 +462,7 @@
       b.setAttribute('aria-pressed', String(j.id === state.id));
       const nm = document.createElement('span');
       nm.className = 'chip-name';
-      nm.textContent = j.name;
+      nm.textContent = (j.id === store.mainId ? '★ ' : '') + j.name;
       const info = document.createElement('span');
       info.className = 'chip-pct';
       info.textContent = j.goal > 0 ? Math.min(100, Math.floor((saved / j.goal) * 100 + 1e-9)) + '%' : '';
@@ -848,6 +855,16 @@
     goalInput.focus({ preventScroll: true });
   });
 
+  jarMain.addEventListener('click', () => {
+    syncStore();
+    if (state.id === store.mainId) return;
+    store.mainId = state.id;
+    save();
+    renderTabs();
+    renderJarList();
+    toast(`«${state.name}» теперь открывается первой`);
+  });
+
   jarDel.addEventListener('click', () => {
     if (store.jars.length < 2) return;
     if (!jarDelArmed) {
@@ -860,7 +877,9 @@
     disarmJarDel();
     syncStore();
     const idx = store.jars.findIndex((j) => j.id === state.id);
+    const wasMain = store.jars[idx].id === store.mainId;
     store.jars.splice(idx, 1);
+    if (wasMain) store.mainId = store.jars[0].id;
     activate(store.jars[Math.max(0, idx - 1)].id);
     save();
     closeMenu();
@@ -1359,7 +1378,7 @@
     if (e.key !== KEY) return;
     const keep = state.id;
     store = load();
-    activate(store.jars.some((j) => j.id === keep) ? keep : store.activeId);
+    activate(store.jars.some((j) => j.id === keep) ? keep : store.mainId);
     setIdentity(state.theme);
     renderAll({ instant: true });
   });
