@@ -550,7 +550,8 @@ input[type="date"]:focus { outline: none; border-color: var(--a2); box-shadow: 0
 .chart-box .bar.now { fill: var(--a1); }
 .chart-box .grid { stroke: var(--muted); opacity: .18; stroke-width: 1; }
 .chart-box text { fill: var(--muted); font-size: 10px; font-family: inherit; }
-.chart-box .val { fill: var(--text); font-weight: 700; font-size: 9px; }
+.chart-box .val { fill: var(--text); font-weight: 800; font-size: 12px; }
 .chart-sum { color: var(--muted); font-size: 13px; margin-top: 8px; }
-.chart-box .hit { fill: transparent; cursor: pointer; }
+.chart-box { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
+.chart-box .sel { fill: var(--a2); opacity: .12; }
 .chart-box text { pointer-events: none; }

@@ -480,6 +480,7 @@
 
   function switchJar(id) {
     if (id === state.id) return false;
+    chartSel = -1;
     syncStore();
     activate(id);
     save();
@@ -539,6 +540,7 @@
 
   /* ---------- График пополнений ---------- */
   let chartData = [];
+  let chartSel = -1;
   let chartPer = 'day';
   try { chartPer = localStorage.getItem('onadream:chart') || 'day'; } catch (e) { /* не страшно */ }
   const chartBox = $('#chartBox');
@@ -599,27 +601,46 @@
       const y = H - bot - h;
       const cls = 'bar' + (b.sum === 0 ? ' zero' : '') + (i === N - 1 ? ' now' : '');
       svg += `<rect class="${cls}" x="${x.toFixed(1)}" y="${(b.sum === 0 ? H - bot - 2 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(b.sum === 0 ? 2 : h).toFixed(1)}" rx="3"/>`;
-      if (b.sum > 0) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${short(b.sum)}</text>`;
+      if (i === chartSel) {
+        const tx = Math.min(W - 24, Math.max(24, x + w / 2));
+        svg += `<rect class="sel" x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - bot}" rx="4"/>`;
+        svg += `<text class="val" x="${tx.toFixed(1)}" y="${Math.max(11, (b.sum > 0 ? y : H - bot) - 5).toFixed(1)}" text-anchor="middle">${b.sum > 0 ? fmt(round2(b.sum)) : '0'}</text>`;
+      }
       if ((N - 1 - i) % every === 0) svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${b.label}</text>`;
     });
-    buckets.forEach((b, i) => { svg += `<rect class="hit" data-i="${i}" x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}"/>`; });
     chartBox.innerHTML = svg + '</svg>';
     chartData = buckets;
     const cur = state.currency ? ' ' + state.currency : '';
-    chartSum.textContent = all > 0
+    const sb = chartData[chartSel];
+    chartSum.textContent = sb
+      ? `${sb.full}: ${sb.sum > 0 ? fmt(round2(sb.sum)) + cur : 'пополнений нет'}`
+      : all > 0
       ? `За период: ${fmt(inRange)}${cur} · всего пополнено: ${fmt(round2(all))}${cur}`
       : 'Пока нет пополнений — график появится после первой суммы.';
   }
-  chartBox.addEventListener('click', (e) => {
-    const r = e.target.closest('[data-i]');
-    const b = r && chartData[+r.dataset.i];
-    if (!b) return;
-    chartSum.textContent = `${b.full}: ${b.sum > 0 ? fmt(round2(b.sum)) : 'пополнений нет'}${b.sum > 0 && state.currency ? ' ' + state.currency : ''}`;
+  /* нажмите на столбец и ведите пальцем: сумма показывается над тем столбцом, где палец */
+  let chartDrag = false;
+  function chartPick(e) {
+    const svg = chartBox.querySelector('svg');
+    if (!svg || !chartData.length) return;
+    const r = svg.getBoundingClientRect();
+    const i = Math.min(chartData.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * chartData.length)));
+    if (i !== chartSel) { chartSel = i; renderChart(); }
+  }
+  chartBox.addEventListener('pointerdown', (e) => {
+    chartDrag = true;
+    try { chartBox.setPointerCapture(e.pointerId); } catch (x) { /* не страшно */ }
+    chartPick(e);
   });
+  chartBox.addEventListener('pointermove', (e) => { if (chartDrag) chartPick(e); });
+  const chartEnd = () => { chartDrag = false; };
+  chartBox.addEventListener('pointerup', chartEnd);
+  chartBox.addEventListener('pointercancel', chartEnd);
   chartSeg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-per]');
     if (!b) return;
     chartPer = b.dataset.per;
+    chartSel = -1;
     try { localStorage.setItem('onadream:chart', chartPer); } catch (x) { /* не страшно */ }
     renderChart();
   });
