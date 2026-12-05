@@ -537,3 +537,18 @@ input[type="date"]:focus { outline: none; border-color: var(--a2); box-shadow: 0
 .calc-screen { min-height: 70px; }
 .calc-res { font-size: 28px; }
 .danger-zone { gap: 8px; }
+
+/* ---------- График пополнений ---------- */
+.chart-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.chart h2 { font-size: 14px; font-weight: 600; color: var(--muted); }
+.seg { display: inline-flex; gap: 2px; padding: 3px; border-radius: 999px; background: var(--field); }
+.seg button { font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: transparent; border: 0; border-radius: 999px; padding: 6px 11px; cursor: pointer; }
+.seg button[aria-pressed="true"] { color: var(--text); background: color-mix(in srgb, var(--a2) 22%, transparent); }
+.chart-box svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart-box .bar { fill: var(--a2); }
+.chart-box .bar.zero { fill: var(--muted); opacity: .3; }
+.chart-box .bar.now { fill: var(--a1); }
+.chart-box .grid { stroke: var(--muted); opacity: .18; stroke-width: 1; }
+.chart-box text { fill: var(--muted); font-size: 10px; font-family: inherit; }
+.chart-box .val { fill: var(--text); font-weight: 700; }
+.chart-sum { color: var(--muted); font-size: 13px; margin-top: 8px; }

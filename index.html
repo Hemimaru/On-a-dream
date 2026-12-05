@@ -227,6 +227,19 @@
       <p id="empty" class="empty">Пока пусто — добавьте первую сумму.</p>
       <p id="more" class="empty" hidden>Показаны последние 50 записей.</p>
     </section>
+
+    <section class="card chart" aria-label="График пополнений">
+      <div class="chart-head">
+        <h2>График пополнений</h2>
+        <div class="seg" id="chartSeg" role="group" aria-label="Период">
+          <button type="button" data-per="day" aria-pressed="true">Дни</button>
+          <button type="button" data-per="week" aria-pressed="false">Недели</button>
+          <button type="button" data-per="month" aria-pressed="false">Месяцы</button>
+        </div>
+      </div>
+      <div id="chartBox" class="chart-box"></div>
+      <p id="chartSum" class="chart-sum"></p>
+    </section>
   </main>
 </div>
 

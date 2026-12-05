@@ -534,7 +534,74 @@
       listEl.append(li);
     });
     freshId = null;
+    renderChart();
   }
+
+  /* ---------- График пополнений ---------- */
+  let chartPer = 'day';
+  try { chartPer = localStorage.getItem('onadream:chart') || 'day'; } catch (e) { /* не страшно */ }
+  const chartBox = $('#chartBox');
+  const chartSum = $('#chartSum');
+  const chartSeg = $('#chartSeg');
+  const MON = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек'];
+
+  function renderChart() {
+    if (!chartBox) return;
+    chartSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.per === chartPer)));
+    const now = new Date();
+    const N = chartPer === 'day' ? 14 : 12;
+    const buckets = [];
+    for (let i = N - 1; i >= 0; i--) {
+      let start, label;
+      if (chartPer === 'day') {
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+        label = String(start.getDate());
+      } else if (chartPer === 'week') {
+        const dow = (now.getDay() + 6) % 7;
+        start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow - i * 7);
+        label = start.getDate() + ' ' + MON[start.getMonth()];
+      } else {
+        start = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        label = MON[start.getMonth()];
+      }
+      buckets.push({ t: start.getTime(), label, sum: 0 });
+    }
+    let all = 0;
+    state.entries.forEach((e) => {
+      if (!(e.amount > 0)) return;
+      all += e.amount;
+      for (let k = buckets.length - 1; k >= 0; k--) {
+        if (e.ts >= buckets[k].t) { buckets[k].sum += e.amount; break; }
+      }
+    });
+    const inRange = round2(buckets.reduce((s, b) => s + b.sum, 0));
+    const max = Math.max(...buckets.map((b) => b.sum), 0);
+    const W = 340, H = 150, top = 16, bot = 22, bw = W / N, gap = Math.min(6, bw * 0.25);
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Пополнения по периодам">`;
+    svg += `<line class="grid" x1="0" x2="${W}" y1="${H - bot}" y2="${H - bot}"/>`;
+    const every = N > 12 ? 2 : 1;
+    buckets.forEach((b, i) => {
+      const x = i * bw + gap / 2, w = bw - gap;
+      const h = max > 0 ? Math.max(b.sum > 0 ? 3 : 0, (b.sum / max) * (H - top - bot)) : 0;
+      const y = H - bot - h;
+      const cls = 'bar' + (b.sum === 0 ? ' zero' : '') + (i === N - 1 ? ' now' : '');
+      svg += `<rect class="${cls}" x="${x.toFixed(1)}" y="${(b.sum === 0 ? H - bot - 2 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(b.sum === 0 ? 2 : h).toFixed(1)}" rx="3"/>`;
+      if (b.sum > 0 && (N <= 12 || b.sum === max)) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${fmt(b.sum)}</text>`;
+      if ((N - 1 - i) % every === 0) svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${b.label}</text>`;
+    });
+    chartBox.innerHTML = svg + '</svg>';
+    const cur = state.currency ? ' ' + state.currency : '';
+    chartSum.textContent = all > 0
+      ? `За период: ${fmt(inRange)}${cur} · всего пополнено: ${fmt(round2(all))}${cur}`
+      : 'Пока нет пополнений — график появится после первой суммы.';
+  }
+  chartSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-per]');
+    if (!b) return;
+    chartPer = b.dataset.per;
+    try { localStorage.setItem('onadream:chart', chartPer); } catch (x) { /* не страшно */ }
+    renderChart();
+  });
 
   /* ---------- Сообщения ---------- */
   let msgTimer = 0;
