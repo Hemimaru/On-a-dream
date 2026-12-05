@@ -602,7 +602,7 @@
       const cls = 'bar' + (b.sum === 0 ? ' zero' : '') + (i === N - 1 ? ' now' : '');
       svg += `<rect class="${cls}" x="${x.toFixed(1)}" y="${(b.sum === 0 ? H - bot - 2 : y).toFixed(1)}" width="${w.toFixed(1)}" height="${(b.sum === 0 ? 2 : h).toFixed(1)}" rx="3"/>`;
       if (i === chartSel) {
-        const tx = Math.min(W - 24, Math.max(24, x + w / 2));
+        const tx = x + w / 2; /* строго по центру столбца; svg не обрезает, у карточки есть поля */
         svg += `<rect class="sel" x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H - bot}" rx="4"/>`;
         svg += `<text class="val" x="${tx.toFixed(1)}" y="${Math.max(11, (b.sum > 0 ? y : H - bot) - 5).toFixed(1)}" text-anchor="middle">${b.sum > 0 ? fmt(round2(b.sum)) : '0'}</text>`;
       }
