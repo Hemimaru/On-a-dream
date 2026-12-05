@@ -349,6 +349,7 @@
     const goal = state.goal;
     const left = goal > 0 ? Math.max(0, round2(goal - saved)) : 0;
     const frac = goal > 0 ? Math.min(1, Math.max(0, saved / goal)) : 0;
+    const over0 = goal > 0 && saved > goal;
 
     setBind('goal', goal > 0 ? fmt(goal) : '—');
     setBind('cur', state.currency);
@@ -358,8 +359,13 @@
     const curTxt = state.currency ? ' ' + state.currency : '';
     ringSvg.setAttribute('aria-label', `Накоплено ${pctInt} процентов цели: ${fmt(saved)}${curTxt} из ${goal > 0 ? fmt(goal) : '—'}`);
     sunSvg.setAttribute('aria-label', `Накоплено ${pctInt} процентов цели: ${fmt(saved)}${curTxt} из ${goal > 0 ? fmt(goal) : '—'}`);
-    jarSvg.setAttribute('aria-label', `Банка: накоплено ${fmt(saved)}${curTxt}, осталось ${goal > 0 ? fmt(left) : '—'}${goal > 0 ? curTxt : ''}`);
-    animateNumbers({ saved, left, pct: frac * 100 }, opts.instant);
+    jarSvg.setAttribute('aria-label', `Банка: накоплено ${fmt(saved)}${curTxt}, ${over0 ? 'с запасом' : 'осталось'} ${goal > 0 ? fmt(over0 ? round2(saved - goal) : left) : '—'}${goal > 0 ? curTxt : ''}`);
+    /* накоплено больше цели: вместо «осталось» показываем запас сверх цели */
+    const over = goal > 0 && saved > goal;
+    const spare = over ? round2(saved - goal) : left;
+    document.querySelectorAll('.t2 .tl').forEach((el) => { el.textContent = over ? 'С запасом' : 'Осталось'; });
+    document.querySelectorAll('#lblLeft .jl-cap').forEach((el) => { el.textContent = over ? 'с запасом' : 'осталось'; });
+    animateNumbers({ saved, left: spare, pct: frac * 100 }, opts.instant);
 
     if (opts.deferVisual && !reduceMotion) {
       requestAnimationFrame(() => requestAnimationFrame(() => applyVisual(frac)));
