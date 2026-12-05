@@ -538,6 +538,7 @@
   }
 
   /* ---------- График пополнений ---------- */
+  let chartData = [];
   let chartPer = 'day';
   try { chartPer = localStorage.getItem('onadream:chart') || 'day'; } catch (e) { /* не страшно */ }
   const chartBox = $('#chartBox');
@@ -550,7 +551,7 @@
     const a = Math.abs(n);
     if (a >= 1e6) return (Math.round(a / 1e5) / 10).toString().replace('.', ',') + 'м';
     if (a >= 1e4) return Math.round(a / 1e3) + 'к';
-    if (a >= 1e3) return (Math.round(a / 100) / 10).toString().replace('.', ',') + 'к';
+    if (a >= 1e3) return String(Math.round(a)); /* до 9 999 — точно, без пробела, чтобы влезло */
     return fmt(a);
   }
 
@@ -573,7 +574,10 @@
         start = new Date(now.getFullYear(), now.getMonth() - i, 1);
         label = MON[start.getMonth()];
       }
-      buckets.push({ t: start.getTime(), label, sum: 0 });
+      const full = chartPer === 'day' ? start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+        : chartPer === 'week' ? 'неделя с ' + start.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+        : start.toLocaleDateString('ru-RU', { month: 'long', year: 'numeric' });
+      buckets.push({ t: start.getTime(), label, full, sum: 0 });
     }
     let all = 0;
     state.entries.forEach((e) => {
@@ -598,12 +602,20 @@
       if (b.sum > 0) svg += `<text class="val" x="${(x + w / 2).toFixed(1)}" y="${(y - 4).toFixed(1)}" text-anchor="middle">${short(b.sum)}</text>`;
       if ((N - 1 - i) % every === 0) svg += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 6}" text-anchor="middle">${b.label}</text>`;
     });
+    buckets.forEach((b, i) => { svg += `<rect class="hit" data-i="${i}" x="${(i * bw).toFixed(1)}" y="0" width="${bw.toFixed(1)}" height="${H}"/>`; });
     chartBox.innerHTML = svg + '</svg>';
+    chartData = buckets;
     const cur = state.currency ? ' ' + state.currency : '';
     chartSum.textContent = all > 0
       ? `За период: ${fmt(inRange)}${cur} · всего пополнено: ${fmt(round2(all))}${cur}`
       : 'Пока нет пополнений — график появится после первой суммы.';
   }
+  chartBox.addEventListener('click', (e) => {
+    const r = e.target.closest('[data-i]');
+    const b = r && chartData[+r.dataset.i];
+    if (!b) return;
+    chartSum.textContent = `${b.full}: ${b.sum > 0 ? fmt(round2(b.sum)) : 'пополнений нет'}${b.sum > 0 && state.currency ? ' ' + state.currency : ''}`;
+  });
   chartSeg.addEventListener('click', (e) => {
     const b = e.target.closest('[data-per]');
     if (!b) return;
