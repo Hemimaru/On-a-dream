@@ -1531,6 +1531,10 @@
         reg.update().catch(() => {});
       }).catch(() => {});
       /* вышла новая версия — перезагружаем страницу один раз (если не набирается сумма) */
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (e.data !== 'updated' || amountEl.value) return;
+        location.reload();
+      });
       if (navigator.serviceWorker.controller) {
         let reloaded = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {

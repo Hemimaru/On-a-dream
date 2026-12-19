@@ -148,9 +148,9 @@ main { display: flex; flex-direction: column; gap: 16px; }
 .card {
   padding: 20px; border-radius: 26px;
   background: var(--card); border: 1px solid var(--line);
-  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-  animation: cardIn 0.7s var(--ease) both;
+  animation: cardIn 0.7s var(--ease) backwards; /* backwards: после показа слой не держится в памяти */
 }
+.card.stage { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 main > .card:nth-child(3) { animation-delay: 0.1s; }
 @keyframes cardIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
 

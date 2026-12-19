@@ -1,6 +1,6 @@
 /* Service worker: копилка открывается и без интернета.
    Сначала берём свежие файлы из сети (с проверкой, что они не устарели), при её отсутствии — из кэша. */
-const CACHE = 'kopilka-v15';
+const CACHE = 'kopilka-v16';
 const SHELL = [
   './',
   'index.html',
@@ -27,23 +27,38 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+/* Сначала отдаём то, что уже лежит в памяти телефона (мгновенно, без интернета и при слабой сети),
+   а свежую версию докачиваем в фоне. Если файлы на сайте изменились, страница сама обновится при следующем удобном моменте. */
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(req, { cache: 'no-cache' })
-      .then((res) => {
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = (await cache.match(req, { ignoreSearch: true })) || (req.mode === 'navigate' ? await cache.match('index.html') : undefined);
+
+    const refresh = fetch(req, { cache: 'no-cache' })
+      .then(async (res) => {
         if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put(req, copy));
+          const old = hit && (hit.headers.get('etag') || hit.headers.get('last-modified'));
+          const cur = res.headers.get('etag') || res.headers.get('last-modified');
+          await cache.put(req, res.clone());
+          if (hit && old && cur && old !== cur) {
+            const all = await self.clients.matchAll();
+            all.forEach((c) => c.postMessage('updated'));
+          }
         }
         return res;
       })
-      .catch(() =>
-        caches.match(req).then((hit) => hit || (req.mode === 'navigate' ? caches.match('index.html') : undefined))
-      )
-  );
+      .catch(() => undefined);
+
+    if (hit) {
+      event.waitUntil(refresh);
+      return hit;
+    }
+    const res = await refresh;
+    return res || Response.error();
+  })());
 });
