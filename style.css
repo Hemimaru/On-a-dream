@@ -148,7 +148,6 @@ main { display: flex; flex-direction: column; gap: 16px; }
 .card {
   padding: 20px; border-radius: 26px;
   background: var(--card); border: 1px solid var(--line);
-  animation: cardIn 0.7s var(--ease) backwards; /* backwards: после показа слой не держится в памяти */
 }
 .card.stage { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 main > .card:nth-child(3) { animation-delay: 0.1s; }
@@ -562,3 +561,5 @@ input[type="date"]:focus { outline: none; border-color: var(--a2); box-shadow: 0
 @keyframes slideL { from { opacity: 0.2; transform: translateX(46px); } to { opacity: 1; transform: none; } }
 @keyframes slideR { from { opacity: 0.2; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
 html, body { overscroll-behavior-x: none; }
+
+.stage.instant, .stage.instant * { transition: none !important; }

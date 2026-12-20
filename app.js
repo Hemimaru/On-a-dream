@@ -365,6 +365,10 @@
     const spare = over ? round2(saved - goal) : left;
     document.querySelectorAll('.t2 .tl').forEach((el) => { el.textContent = over ? 'С запасом' : 'Осталось'; });
     document.querySelectorAll('#lblLeft .jl-cap').forEach((el) => { el.textContent = over ? 'с запасом' : 'осталось'; });
+    if (opts.instant) {
+      stage.classList.add('instant');
+      requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.remove('instant')));
+    }
     animateNumbers({ saved, left: spare, pct: frac * 100 }, opts.instant);
 
     if (opts.deferVisual && !reduceMotion) {
@@ -492,7 +496,7 @@
     save();
     amountEl.value = '';
     showMsg('');
-    renderAll();
+    renderAll({ instant: true });
     return true;
   }
 
@@ -524,11 +528,6 @@
       const n = store.jars[i + (dx < 0 ? 1 : -1)];
       if (!n) return;
       switchJar(n.id);
-      const cls = dx < 0 ? 'slide-l' : 'slide-r';
-      stage.classList.remove('slide-l', 'slide-r');
-      void stage.offsetWidth;
-      stage.classList.add(cls);
-      setTimeout(() => stage.classList.remove(cls), 400);
       toast(n.name);
     }, { passive: true });
   })();
@@ -1540,7 +1539,7 @@
   syncMenuInputs();
   renderTabs();
   renderList();
-  render({ deferVisual: true });
+  render({ instant: true });
 
   if (!anyData()) {
     setTimeout(() => { if (!anyData()) openMenu(true); }, 900);
@@ -1567,19 +1566,6 @@
         });
         reg.update().catch(() => {});
       }).catch(() => {});
-      /* вышла новая версия — перезагружаем страницу один раз (если не набирается сумма) */
-      navigator.serviceWorker.addEventListener('message', (e) => {
-        if (e.data !== 'updated' || amountEl.value) return;
-        location.reload();
-      });
-      if (navigator.serviceWorker.controller) {
-        let reloaded = false;
-        navigator.serviceWorker.addEventListener('controllerchange', () => {
-          if (reloaded || amountEl.value) return;
-          reloaded = true;
-          location.reload();
-        });
-      }
     });
   }
 })();
