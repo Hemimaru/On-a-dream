@@ -555,3 +555,10 @@ input[type="date"]:focus { outline: none; border-color: var(--a2); box-shadow: 0
 .chart-box { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: pointer; }
 .chart-box .sel { fill: var(--a2); opacity: .12; }
 .chart-box text { pointer-events: none; }
+
+/* листание копилок */
+.stage.slide-l { animation: slideL 0.32s var(--ease); }
+.stage.slide-r { animation: slideR 0.32s var(--ease); }
+@keyframes slideL { from { opacity: 0.2; transform: translateX(46px); } to { opacity: 1; transform: none; } }
+@keyframes slideR { from { opacity: 0.2; transform: translateX(-46px); } to { opacity: 1; transform: none; } }
+html, body { overscroll-behavior-x: none; }

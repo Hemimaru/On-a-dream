@@ -496,6 +496,43 @@
     return true;
   }
 
+  /* ---------- Листание между копилками свайпом ---------- */
+  (function () {
+    const SW_EDGE = 28; /* у краёв экрана свои жесты: меню справа, «назад» слева */
+    let sx = 0, sy = 0, st = 0, go = false;
+    document.addEventListener('touchstart', (e) => {
+      go = false;
+      if (e.touches.length !== 1 || store.jars.length < 2 || menu.classList.contains('open')) return;
+      const t = e.touches[0];
+      if (t.clientX < SW_EDGE || t.clientX > window.innerWidth - SW_EDGE) return;
+      if (e.target.closest && e.target.closest('input, textarea, select, button, #chartBox, #tabs, .tabs, dialog, [role="dialog"], .modal')) return;
+      sx = t.clientX; sy = t.clientY; st = Date.now(); go = true;
+    }, { passive: true });
+    document.addEventListener('touchmove', (e) => {
+      if (!go) return;
+      const t = e.touches[0];
+      /* горизонтальный жест — наш: не даём браузеру принять его за «назад» или прокрутку */
+      if (Math.abs(t.clientX - sx) > 10 && Math.abs(t.clientX - sx) > Math.abs(t.clientY - sy) * 1.2 && e.cancelable) e.preventDefault();
+    }, { passive: false });
+    document.addEventListener('touchend', (e) => {
+      if (!go) return;
+      go = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - sx, dy = t.clientY - sy;
+      if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - st > 700) return;
+      const i = store.jars.findIndex((j) => j.id === state.id);
+      const n = store.jars[i + (dx < 0 ? 1 : -1)];
+      if (!n) return;
+      switchJar(n.id);
+      const cls = dx < 0 ? 'slide-l' : 'slide-r';
+      stage.classList.remove('slide-l', 'slide-r');
+      void stage.offsetWidth;
+      stage.classList.add(cls);
+      setTimeout(() => stage.classList.remove(cls), 400);
+      toast(n.name);
+    }, { passive: true });
+  })();
+
   /* ---------- История ---------- */
   function whenText(ts) {
     const d = new Date(ts);
