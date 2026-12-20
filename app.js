@@ -443,7 +443,7 @@
       b.type = 'button';
       b.className = 'jar-tab';
       b.dataset.jar = j.id;
-      b.textContent = (j.id === store.mainId ? '★ ' : '') + j.name;
+      b.textContent = j.name;
       if (j.id === state.id) b.setAttribute('aria-current', 'true');
       tabsEl.append(b);
     });
@@ -458,7 +458,7 @@
     const isMain = state.id === store.mainId;
     jarMain.hidden = store.jars.length < 2;
     jarMain.disabled = isMain;
-    jarMain.textContent = isMain ? '★ Это основная копилка' : 'Сделать основной (открывается первой)';
+    jarMain.textContent = isMain ? 'Это основная копилка' : 'Сделать основной';
     store.jars.forEach((j) => {
       const saved = round2(j.entries.reduce((sum, e) => sum + e.amount, 0));
       const b = document.createElement('button');
@@ -468,7 +468,7 @@
       b.setAttribute('aria-pressed', String(j.id === state.id));
       const nm = document.createElement('span');
       nm.className = 'chip-name';
-      nm.textContent = (j.id === store.mainId ? '★ ' : '') + j.name;
+      nm.textContent = j.name;
       const info = document.createElement('span');
       info.className = 'chip-pct';
       info.textContent = j.goal > 0 ? Math.min(100, Math.floor((saved / j.goal) * 100 + 1e-9)) + '%' : '';
